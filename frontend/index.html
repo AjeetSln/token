@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Client Token (CTK)</title>
+    <script src="https://cdn.jsdelivr.net/npm/ethers/dist/ethers.min.js"></script>
+</head>
+<body>
+    <h2>Client Token (CTK)</h2>
+    <button onclick="connectWallet()">Connect Wallet</button>
+    <p>Wallet: <span id="wallet"></span></p>
+    <p>Balance: <span id="balance">0</span> CTK</p>
+    <input type="text" id="recipient" placeholder="Recipient Address">
+    <input type="number" id="amount" placeholder="Amount">
+    <button onclick="sendToken()">Send Token</button>
+
+    <script>
+        let provider, signer, tokenContract;
+        const tokenAddress = "YOUR_DEPLOYED_CONTRACT_ADDRESS"; // Replace with mainnet deployed address
+        const tokenABI = [
+            "function balanceOf(address owner) view returns (uint256)",
+            "function transfer(address to, uint amount) returns (bool)"
+        ];
+
+        async function connectWallet() {
+            if(!window.ethereum) return alert("MetaMask not detected!");
+            provider = new ethers.providers.Web3Provider(window.ethereum);
+            await provider.send("eth_requestAccounts", []);
+            signer = provider.getSigner();
+            document.getElementById("wallet").innerText = await signer.getAddress();
+            tokenContract = new ethers.Contract(tokenAddress, tokenABI, signer);
+            updateBalance();
+        }
+
+        async function updateBalance() {
+            const balance = await tokenContract.balanceOf(await signer.getAddress());
+            document.getElementById("balance").innerText = ethers.utils.formatUnits(balance, 18);
+        }
+
+        async function sendToken() {
+            const recipient = document.getElementById("recipient").value;
+            const amount = document.getElementById("amount").value;
+            if(!recipient || !amount) return alert("Enter recipient and amount");
+            const tx = await tokenContract.transfer(recipient, ethers.utils.parseUnits(amount, 18));
+            alert("Transaction Sent! Hash: " + tx.hash);
+            await tx.wait();
+            updateBalance();
+        }
+    </script>
+</body>
+</html>
